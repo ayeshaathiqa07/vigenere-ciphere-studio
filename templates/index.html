@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vigenère Cipher Studio — Polyalphabetic Cryptography Tool</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", Tahoma, sans-serif; }
+    body { background: #131c2e; color: #e2e8f0; min-height: 100vh; display: flex; flex-direction: column; }
+    header { background: #192438; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #2b3a55; }
+    header h1 { font-size: 1.35rem; color: #f8fafc; }
+    header span { font-size: 0.85rem; color: #94a3b8; }
+    main { flex: 1; padding: 18px 24px; display: flex; flex-direction: column; }
+    .tabs { display: flex; gap: 4px; margin-bottom: -1px; z-index: 1; }
+    .tab-btn { background: #1b263b; color: #cbd5e1; border: 1px solid #334155; border-bottom: none; padding: 8px 18px; cursor: pointer; border-radius: 4px 4px 0 0; }
+    .tab-btn.active { background: #2563eb; color: #fff; font-weight: 600; }
+    .panel { display: none; background: #182234; border: 1px solid #334155; padding: 16px; flex: 1; flex-direction: column; gap: 14px; }
+    .panel.active { display: flex; }
+    .bar { background: #1f2b40; border: 1px solid #334155; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .bar-left, .actions-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    input[type="text"] { background: #0f172a; color: #f8fafc; border: 1px solid #334155; padding: 7px 10px; border-radius: 3px; width: 220px; font-family: Consolas, monospace; }
+    .panes { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; flex: 1; }
+    .pane { background: #1f2b40; border: 1px solid #334155; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .title-blue { color: #38bdf8; font-weight: 600; }
+    .title-green { color: #4ade80; font-weight: 600; }
+    .title-red { color: #f87171; font-weight: 600; }
+    textarea { flex: 1; min-height: 280px; background: #0f172a; color: #f1f5f9; border: 1px solid #2b3a55; padding: 12px; font-family: Consolas, monospace; font-size: 0.95rem; resize: vertical; }
+    textarea[readonly] { color: #86efac; }
+    .actions { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+    button { border: none; padding: 9px 16px; border-radius: 3px; cursor: pointer; font-weight: 600; }
+    .btn-blue { background: #2563eb; color: #fff; }
+    .btn-green { background: #16a34a; color: #fff; }
+    .btn-gray { background: #334155; color: #e2e8f0; }
+    .trace-box { background: #1f2b40; border: 1px solid #334155; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    pre { background: #0f172a; border: 1px solid #2b3a55; padding: 12px; font-family: Consolas, monospace; white-space: pre-wrap; }
+    .table-wrap { max-height: 290px; overflow-y: auto; border: 1px solid #2b3a55; }
+    table { width: 100%; border-collapse: collapse; background: #0f172a; font-family: Consolas, monospace; }
+    th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid #1e293b; }
+    th { background: #192438; color: #38bdf8; position: sticky; top: 0; }
+    footer { background: #192438; border-top: 1px solid #2b3a55; padding: 8px 24px; font-size: 0.85rem; color: #94a3b8; }
+    @media (max-width: 768px) { .panes { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Vigenère Cipher Studio</h1>
+    <span>Cryptography &amp; Network Security | Polyalphabetic Substitution</span>
+  </header>
+
+  <main>
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="enc-panel">Encrypt Text</button>
+      <button class="tab-btn" data-tab="dec-panel">Decrypt Text</button>
+      <button class="tab-btn" data-tab="trace-panel">Cryptanalysis &amp; Trace</button>
+    </div>
+
+    <!-- Encrypt Tab -->
+    <section id="enc-panel" class="panel active">
+      <div class="bar">
+        <div class="bar-left">
+          <label for="enc-key">Secret Keyword:</label>
+          <input id="enc-key" type="text" placeholder="e.g., LEMON" />
+          <label><input id="enc-preserve" type="checkbox" checked /> Preserve spaces &amp; punctuation</label>
+        </div>
+        <div>
+          <input id="enc-file" type="file" accept=".txt" hidden />
+          <button type="button" class="btn-gray" id="enc-load">Load .txt</button>
+        </div>
+      </div>
+
+      <div class="panes">
+        <div class="pane">
+          <label for="plain-in" class="title-blue">1. Plaintext Input</label>
+          <textarea id="plain-in" placeholder="Enter plaintext..."></textarea>
+        </div>
+        <div class="pane">
+          <label for="cipher-out" class="title-green">2. Encrypted Ciphertext Output</label>
+          <textarea id="cipher-out" readonly placeholder="Ciphertext output..."></textarea>
+        </div>
+      </div>
+
+      <div class="actions">
+        <div class="actions-left">
+          <button type="button" class="btn-blue" id="enc-run">Encrypt Message</button>
+          <button type="button" class="btn-gray" id="enc-copy">Copy Ciphertext</button>
+          <button type="button" class="btn-gray" id="enc-save">Save Output (.txt)</button>
+        </div>
+        <button type="button" class="btn-gray" id="enc-clear">Clear</button>
+      </div>
+    </section>
+
+    <!-- Decrypt Tab -->
+    <section id="dec-panel" class="panel">
+      <div class="bar">
+        <div class="bar-left">
+          <label for="dec-key">Secret Keyword:</label>
+          <input id="dec-key" type="text" placeholder="e.g., LEMON" />
+          <label><input id="dec-preserve" type="checkbox" checked /> Preserve spaces &amp; punctuation</label>
+        </div>
+        <div>
+          <input id="dec-file" type="file" accept=".txt" hidden />
+          <button type="button" class="btn-gray" id="dec-load">Load .txt</button>
+        </div>
+      </div>
+
+      <div class="panes">
+        <div class="pane">
+          <label for="cipher-in" class="title-red">1. Ciphertext Input</label>
+          <textarea id="cipher-in" placeholder="Enter ciphertext..."></textarea>
+        </div>
+        <div class="pane">
+          <label for="plain-out" class="title-green">2. Recovered Plaintext Output</label>
+          <textarea id="plain-out" readonly placeholder="Recovered plaintext..."></textarea>
+        </div>
+      </div>
+
+      <div class="actions">
+        <div class="actions-left">
+          <button type="button" class="btn-green" id="dec-run">Decrypt Message</button>
+          <button type="button" class="btn-gray" id="dec-copy">Copy Plaintext</button>
+          <button type="button" class="btn-gray" id="dec-save">Save Output (.txt)</button>
+        </div>
+        <button type="button" class="btn-gray" id="dec-clear">Clear</button>
+      </div>
+    </section>
+
+    <!-- Cryptanalysis & Trace Tab -->
+    <section id="trace-panel" class="panel">
+      <div class="trace-box">
+        <h3>Character-by-Character Encryption Trace &amp; Index of Coincidence (IC) Report</h3>
+        <pre id="ic-box">Encrypt a message in the "Encrypt Text" tab to see IC values and the character shift trace.</pre>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Index</th>
+                <th>Plain</th>
+                <th>P_val</th>
+                <th>Key</th>
+                <th>K_val</th>
+                <th>(P+K) mod 26</th>
+                <th>Cipher</th>
+              </tr>
+            </thead>
+            <tbody id="trace-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="status">Ready.</footer>
+
+  <script>
+    const statusEl = document.getElementById("status");
+    const setStatus = (msg) => { statusEl.textContent = msg; };
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    document.getElementById("enc-run").addEventListener("click", async () => {
+      const res = await fetch("/api/encrypt", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          plaintext: document.getElementById("plain-in").value,
+          keyword: document.getElementById("enc-key").value,
+          preserve_non_alpha: document.getElementById("enc-preserve").checked,
+        }),
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        alert(data.error);
+        setStatus("Error: " + data.error);
+        return;
+      }
+      document.getElementById("cipher-out").value = data.ciphertext;
+      document.getElementById("ic-box").textContent =
+        `Keyword Used   : ${data.key} (Period Length = ${data.period})\n` +
+        `Plaintext IC   : ${data.plain_ic.toFixed(4)}  [Near English Plaintext / Monoalphabetic (~0.065)]\n` +
+        `Ciphertext IC  : ${data.cipher_ic.toFixed(4)}  [Polyalphabetic Diffusion (~0.038 Random Uniform)]`;
+      document.getElementById("trace-body").innerHTML = data.trace.map((r) =>
+        `<tr><td>${r.index}</td><td>${r.plain}</td><td>${r.p_val}</td><td>${r.key}</td><td>${r.k_val}</td><td>${r.mod_val}</td><td>${r.cipher}</td></tr>`
+      ).join("");
+      setStatus(`Encrypted successfully using keyword '${data.key}' (${data.shifted_count} alphabetic characters shifted).`);
+    });
+
+    document.getElementById("dec-run").addEventListener("click", async () => {
+      const res = await fetch("/api/decrypt", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ciphertext: document.getElementById("cipher-in").value,
+          keyword: document.getElementById("dec-key").value,
+          preserve_non_alpha: document.getElementById("dec-preserve").checked,
+        }),
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        alert(data.error);
+        setStatus("Error: " + data.error);
+        return;
+      }
+      document.getElementById("plain-out").value = data.plaintext;
+      setStatus(`Decrypted successfully using keyword '${data.key}' (${data.restored_count} alphabetic characters restored).`);
+    });
+
+    function bindFile(btnId, inputId, areaId) {
+      const btn = document.getElementById(btnId);
+      const inp = document.getElementById(inputId);
+      btn.addEventListener("click", () => inp.click());
+      inp.addEventListener("change", (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          document.getElementById(areaId).value = reader.result;
+          setStatus("Loaded file: " + file.name);
+        };
+        reader.readAsText(file);
+        inp.value = "";
+      });
+    }
+
+    function saveFile(areaId, filename) {
+      const text = document.getElementById(areaId).value;
+      if (!text) return alert("Nothing to save.");
+      const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      setStatus("Saved output as " + filename);
+    }
+
+    function copyArea(areaId, label) {
+      const text = document.getElementById(areaId).value;
+      if (!text) return alert("Nothing to copy.");
+      navigator.clipboard.writeText(text);
+      setStatus(label + " copied to clipboard.");
+    }
+
+    bindFile("enc-load", "enc-file", "plain-in");
+    bindFile("dec-load", "dec-file", "cipher-in");
+    document.getElementById("enc-save").addEventListener("click", () => saveFile("cipher-out", "ciphertext_output.txt"));
+    document.getElementById("dec-save").addEventListener("click", () => saveFile("plain-out", "decrypted_plaintext.txt"));
+    document.getElementById("enc-copy").addEventListener("click", () => copyArea("cipher-out", "Ciphertext"));
+    document.getElementById("dec-copy").addEventListener("click", () => copyArea("plain-out", "Plaintext"));
+
+    document.getElementById("enc-clear").addEventListener("click", () => {
+      document.getElementById("plain-in").value = "";
+      document.getElementById("cipher-out").value = "";
+      document.getElementById("enc-key").value = "";
+      setStatus("Cleared Encrypt tab fields.");
+    });
+
+    document.getElementById("dec-clear").addEventListener("click", () => {
+      document.getElementById("cipher-in").value = "";
+      document.getElementById("plain-out").value = "";
+      document.getElementById("dec-key").value = "";
+      setStatus("Cleared Decrypt tab fields.");
+    });
+  </script>
+</body>
+</html>
